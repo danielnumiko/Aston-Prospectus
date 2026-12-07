@@ -1279,11 +1279,12 @@
     <sc-if value="{{ lbIsTour }}" hint-placeholder-val="{{ false }}">
     <div style="display: flex; flex-direction: column;">
       <div style="position: relative; aspect-ratio: 16 / 9; background: #000000;">
-        <iframe src="{{ tourEmbedSrc }}" title="{{ lbTourAlt }}" loading="lazy" allowfullscreen allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking" style="position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: block;"></iframe>
+        <iframe src="{{ lbTourSrc }}" title="{{ lbTourAlt }}" loading="lazy" allowfullscreen allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking" style="position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: block;"></iframe>
       </div>
       <div style="padding: var(--spacing-m); display: flex; flex-direction: column; gap: var(--spacing-xs);">
         <span style="font-size: var(--font-size-2xs); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; color: var(--teaser-meta);">{{ lbTourDepartment }}</span>
         <h2 style="font-size: var(--font-size-l); font-weight: 600; color: var(--type-heading); line-height: 1.2; text-wrap: balance;">{{ lbTourName }}</h2>
+        <p style="font-size: var(--font-size-s); color: var(--type-body); line-height: 1.4; text-wrap: pretty;">{{ lbTourNote }}</p>
       </div>
     </div>
     </sc-if>
@@ -2197,6 +2198,17 @@ class Component extends DCLogic {
   ENTRY_YEARS = ['September 2027', 'September 2028'];
 
   TOUR_EMBED = 'https://virtualtourcompany.co.uk/aston/';
+  // Scene ids read off the live course pages, which embed the tour as
+  // index.html?s=<id>. One scene per department, shared by its courses.
+  // Chemical Engineering, Law and Nursing have scenes in the tour but no
+  // embed on their course pages, so Aston need to supply those three.
+  TOUR_SCENES = {
+    'psychology-bsc': 'pano_cms_786m5br4to3b',
+    pharmacy: 'pano_cms_786ykjaqvpko',
+    medicine: 'pano_cms_786aerijgezo',
+    biosciences: 'pano_cms_786oqpl0kvl5',
+    mechanical: 'pano_cms_786nmm0kngmm'
+  };
 
   SECTIONS = [
     { id: 'home', label: 'Welcome' },
@@ -2244,7 +2256,7 @@ class Component extends DCLogic {
     if (start === 'steps') {
       this.setState({ screen: 'steps', step: 1 });
     } else if (start === 'prospectus') {
-      this.setState((s) => ({ screen: 'prospectus', profile: Object.assign({}, s.profile, { interest: 'business-finance', interests: ['business-finance'], subject: 'accounting', subjects: ['accounting', 'economics', 'business'], firstName: s.profile.firstName || 'Priya', lastName: s.profile.lastName || 'Sharma', userType: 'intl', country: 'India' }) }));
+      this.setState((s) => ({ screen: 'prospectus', profile: Object.assign({}, s.profile, { interest: 'business-finance', interests: ['business-finance', 'computing-ai'], subject: 'accounting', subjects: ['accounting', 'economics', 'business', 'computer-science'], firstName: s.profile.firstName || 'Priya', lastName: s.profile.lastName || 'Sharma', userType: 'intl', country: 'India' }) }));
     }
     this.observe();
     this.syncAmbientSrc();
@@ -2534,6 +2546,10 @@ class Component extends DCLogic {
       if (a && tourAreas.indexOf(a) < 0) tourAreas.push(a);
     });
     if (!tourAreas.length) tourAreas.push(inter);
+    const tourSceneFor = (areaId) => {
+      const hit = chosenSubjObjs.filter((sb) => sb.interest === areaId && this.TOUR_SCENES[sb.id])[0];
+      return hit ? this.TOUR_SCENES[hit.id] : '';
+    };
     const tourSeen = {};
     const tourAll = [];
     tourAreas.forEach((a) => {
@@ -2542,7 +2558,8 @@ class Component extends DCLogic {
         if (tourSeen[stop.name]) return;
         tourSeen[stop.name] = true;
         tourAll.push({ key: a.id + ':' + i, name: stop.name, detail: stop.detail,
-          areaId: a.id, areaName: a.name, img: (a.stopImgs && a.stopImgs[i]) || a.hero });
+          areaId: a.id, areaName: a.name, scene: tourSceneFor(a.id),
+          img: (a.stopImgs && a.stopImgs[i]) || a.hero });
       });
     });
     const tourShown = st.tourFilter ? tourAll.filter((t) => t.areaId === st.tourFilter) : tourAll;
@@ -3012,14 +3029,13 @@ class Component extends DCLogic {
 
       tourHeading: 'See where you would actually be',
       tourBody: 'A 360° tour of the spaces you would use on ' + subj.short + ', plus the campus around them. Everything on one site, five minutes\u2019 walk from the city centre.',
-      tourEmbedSrc: this.TOUR_EMBED,
       tourAlt: inter.tourName + ' at Aston University',
       tourStops: tourShown.map((t) => ({
         name: t.name, detail: t.detail, department: t.areaName,
         alt: t.name + ' at Aston University',
         imgCss: (this.IMG[t.img] ? 'url("' + this.IMG[t.img] + '")' : 'none'),
         aria: 'Open the 360 tour of ' + t.name + ', ' + t.areaName,
-        pick: () => this.setState({ lightbox: { kind: 'tour', name: t.name, department: t.areaName } })
+        pick: () => this.setState({ lightbox: { kind: 'tour', name: t.name, department: t.areaName, scene: t.scene } })
       })),
       showTourFilter: tourAreas.length > 1,
       tourFilters: [{ id: null, name: 'All departments' }].concat(tourAreas.map((a) => ({ id: a.id, name: a.name }))).map((f) => {
@@ -3088,6 +3104,11 @@ class Component extends DCLogic {
       lbTourName: (lb && lb.name) || '',
       lbTourDepartment: (lb && lb.department) || '',
       lbTourAlt: lb && lb.name ? ('360 tour of ' + lb.name + ' at Aston University') : '360 campus tour',
+      // A department scene where Aston have one, otherwise the campus tour.
+      lbTourSrc: lb && lb.scene ? (this.TOUR_EMBED + 'index.html?s=' + lb.scene) : this.TOUR_EMBED,
+      lbTourNote: lb && lb.scene
+        ? 'Opens at this department in the 360 tour.'
+        : 'No 360 footage for this department yet, so this opens the full campus tour.',
       lbClipTitle: lb && lb.clip ? lb.clip.title : '',
       lbClipMeta: lb && lb.clip ? lb.clip.meta : '',
       lbClipPlatform: lb && lb.clip ? (lb.clip.platform === 'TikTok' ? 'TikTok' : 'YouTube Shorts') : '',
