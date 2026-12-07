@@ -3024,10 +3024,11 @@ class Component extends DCLogic {
       showTourFilter: tourAreas.length > 1,
       tourFilters: [{ id: null, name: 'All departments' }].concat(tourAreas.map((a) => ({ id: a.id, name: a.name }))).map((f) => {
         const on = (st.tourFilter || null) === f.id;
+        const n = f.id ? tourAll.filter((t) => t.areaId === f.id).length : tourAll.length;
         return {
-          label: f.name, on: on,
+          label: f.name + ' (' + n + ')', on: on,
           bg: on ? 'var(--btn-primary-bg)' : 'transparent',
-          fg: on ? 'var(--btn-primary-text)' : 'var(--type-body)',
+          fg: on ? 'var(--btn-primary-text)' : 'var(--type-heading)',
           border: on ? 'var(--btn-primary-border)' : 'var(--primary-border)',
           pick: () => this.setState({ tourFilter: f.id })
         };
