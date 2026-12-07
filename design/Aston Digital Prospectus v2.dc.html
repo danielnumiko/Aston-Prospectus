@@ -821,10 +821,6 @@
           <h3 style="font-size: var(--font-size-3xl); font-weight: 600; line-height: 1.05; color: var(--type-heading); max-width: 70%; text-wrap: pretty;">{{ tourHeading }}</h3>
           <p style="font-size: var(--font-size-base); color: var(--type-body); line-height: 1.35; max-width: 70%; text-wrap: pretty;">{{ tourBody }}</p>
         </div>
-        <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 260px; border: var(--borders-border-line) solid var(--primary-border); overflow: hidden; background: #000000;">
-          <iframe src="{{ tourEmbedSrc }}" title="{{ tourAlt }}" loading="lazy" allowfullscreen allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking" style="position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: block;"></iframe>
-        </div>
-        <p style="font-size: var(--font-size-s); color: var(--type-body); line-height: 1.4; text-wrap: pretty;">{{ tourNowPlaying }}</p>
 
         <div style="display: flex; flex-direction: column; gap: var(--spacing-xs);">
           <sc-if value="{{ showTourFilter }}" hint-placeholder-val="{{ false }}">
@@ -837,7 +833,7 @@
           <ul ref="{{ railTourStopsRef }}" style="display: flex; gap: var(--spacing-base); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; list-style: none; margin: 0; padding: 0;">
             <sc-for list="{{ tourStops }}" as="t" hint-placeholder-count="4">
               <li data-teaser data-reveal="card" style="--stagger: calc({{ $index }} * 0.1s); flex: 0 0 {{ railCardW }}; min-width: 0; scroll-snap-align: start; display: flex;">
-                <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="width: 100%; display: flex; flex-direction: column; gap: var(--spacing-sm); padding: 0; background: none; border: none; border-bottom: var(--borders-marker) solid {{ t.marker }}; cursor: pointer; font-family: inherit; text-align: left;">
+                <button type="button" onClick="{{ t.pick }}" aria-label="{{ t.aria }}" style="width: 100%; display: flex; flex-direction: column; gap: var(--spacing-sm); padding: 0; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">
                   <span style="position: relative; display: block; width: 100%; aspect-ratio: 400 / 225; overflow: hidden;">
                     <span data-teaser-img role="img" aria-label="{{ t.alt }}" style="display: block; width: 100%; height: 100%; background-image: {{ t.imgCss }}; background-size: cover; background-position: center;"></span>
                     <span data-teaser-flair aria-hidden="true"><span data-arrow-slide aria-hidden="true"><i></i><i></i></span></span>
@@ -1280,6 +1276,18 @@
     </div>
     </sc-if>
 
+    <sc-if value="{{ lbIsTour }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column;">
+      <div style="position: relative; aspect-ratio: 16 / 9; background: #000000;">
+        <iframe src="{{ tourEmbedSrc }}" title="{{ lbTourAlt }}" loading="lazy" allowfullscreen allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking" style="position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: block;"></iframe>
+      </div>
+      <div style="padding: var(--spacing-m); display: flex; flex-direction: column; gap: var(--spacing-xs);">
+        <span style="font-size: var(--font-size-2xs); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; color: var(--teaser-meta);">{{ lbTourDepartment }}</span>
+        <h2 style="font-size: var(--font-size-l); font-weight: 600; color: var(--type-heading); line-height: 1.2; text-wrap: balance;">{{ lbTourName }}</h2>
+      </div>
+    </div>
+    </sc-if>
+
     <sc-if value="{{ lbIsSocial }}" hint-placeholder-val="{{ false }}">
     <div style="display: flex; flex-direction: column;">
       <div style="position: relative; width: 100%; max-height: 62vh; aspect-ratio: 9 / 16; margin: 0 auto; background: #000000; display: flex; align-items: center; justify-content: center;">
@@ -1399,7 +1407,6 @@ class Component extends DCLogic {
     activeSection: 'home',
     progress: 0,
     tourStop: 0,
-    tourStopKey: null,
     tourFilter: null,
     lightbox: null,
     shareTab: 'me',
@@ -2539,7 +2546,6 @@ class Component extends DCLogic {
       });
     });
     const tourShown = st.tourFilter ? tourAll.filter((t) => t.areaId === st.tourFilter) : tourAll;
-    const tourActive = tourAll.filter((t) => t.key === st.tourStopKey)[0] || {};
     const accred = subj.accred || inter.accred;
 
     const events = [];
@@ -2639,7 +2645,6 @@ class Component extends DCLogic {
       headerPad: st.stacked ? 'var(--spacing-base) var(--spacing-gutters)' : 'var(--spacing-l) var(--spacing-xl)',
       headerPosition: st.screen === 'landing' && !st.stacked ? 'absolute' : 'static',
       subjectHeroCss: this.IMG[inter.hero] ? 'url("' + this.IMG[inter.hero] + '")' : 'none',
-      tourImgCss: (this.IMG[(inter.stopImgs && inter.stopImgs[st.tourStop]) || inter.hero] ? 'url("' + this.IMG[(inter.stopImgs && inter.stopImgs[st.tourStop]) || inter.hero] + '")' : 'none'),
       headerBorder: st.screen === 'landing' && !st.stacked ? 'transparent' : 'var(--primary-border)',
       onSteps: st.screen === 'steps',
       detailCols: st.wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
@@ -3013,13 +3018,9 @@ class Component extends DCLogic {
         name: t.name, detail: t.detail, department: t.areaName,
         alt: t.name + ' at Aston University',
         imgCss: (this.IMG[t.img] ? 'url("' + this.IMG[t.img] + '")' : 'none'),
-        on: t.key === tourActive.key,
-        marker: t.key === tourActive.key ? 'var(--interactive)' : 'transparent',
-        pick: () => this.setState({ tourStopKey: t.key })
+        aria: 'Open the 360 tour of ' + t.name + ', ' + t.areaName,
+        pick: () => this.setState({ lightbox: { kind: 'tour', name: t.name, department: t.areaName } })
       })),
-      tourNowPlaying: tourActive.name
-        ? 'Showing ' + tourActive.name + ' \u2014 ' + tourActive.areaName + '. Choose another stop below.'
-        : 'A tour of the whole campus. Choose a department stop below.',
       showTourFilter: tourAreas.length > 1,
       tourFilters: [{ id: null, name: 'All departments' }].concat(tourAreas.map((a) => ({ id: a.id, name: a.name }))).map((f) => {
         const on = (st.tourFilter || null) === f.id;
@@ -3031,11 +3032,6 @@ class Component extends DCLogic {
           pick: () => this.setState({ tourFilter: f.id })
         };
       }),
-      unusedTourStops: (inter.stops || []).map((s, i) => ({
-        no: 'Stop ' + (i + 1), name: s.name, detail: s.detail,
-        border: st.tourStop === i ? 'var(--interactive)' : 'var(--primary-border)',
-        pick: () => this.setState({ tourStop: i })
-      })),
 
       lifeIntro: isStudent
         ? 'Our campus is one site in the heart of Birmingham \u2014 accommodation, library, gym, Students\u2019 Union and lectures all within a few minutes\u2019 walk of each other. And the UK\u2019s second city starts at the gates.'
@@ -3087,6 +3083,10 @@ class Component extends DCLogic {
       lbIsCourse: !!lbCourse,
       lbIsVideo: !!lb && lb.kind === 'video',
       lbIsSocial: !!lb && lb.kind === 'social',
+      lbIsTour: !!lb && lb.kind === 'tour',
+      lbTourName: (lb && lb.name) || '',
+      lbTourDepartment: (lb && lb.department) || '',
+      lbTourAlt: lb && lb.name ? ('360 tour of ' + lb.name + ' at Aston University') : '360 campus tour',
       lbClipTitle: lb && lb.clip ? lb.clip.title : '',
       lbClipMeta: lb && lb.clip ? lb.clip.meta : '',
       lbClipPlatform: lb && lb.clip ? (lb.clip.platform === 'TikTok' ? 'TikTok' : 'YouTube Shorts') : '',
