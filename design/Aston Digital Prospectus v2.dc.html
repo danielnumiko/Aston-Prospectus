@@ -319,16 +319,18 @@
         <p data-reveal="head" style="font-size: var(--font-size-base); color: var(--type-body); line-height: 1.45; max-width: 52ch; text-wrap: pretty;">{{ stepStandfirst }}</p>
         <sc-if value="{{ onStep1 }}" hint-placeholder-val="{{ true }}">
         <p data-reveal="head" style="font-size: var(--font-size-4xl); font-weight: 600; letter-spacing: -0.01em; color: var(--type-heading); line-height: 1.6; max-width: 26ch; margin-top: var(--spacing-xs); pointer-events: {{ detailsPointer }}; opacity: {{ detailsOpacity }}; text-wrap: pretty;">I am
-        <span data-inline><input type="text" value="{{ firstName }}" onInput="{{ setFirstName }}" size="{{ firstNameSize }}" autoComplete="given-name" placeholder="enter name" aria-label="Your first name"></span>,
+        <span data-inline><input type="text" value="{{ firstName }}" onInput="{{ setFirstName }}" size="{{ firstNameSize }}" autoComplete="given-name" placeholder="first name" aria-label="Your first name" aria-required="{{ true }}"></span>
+        <span data-inline><input type="text" value="{{ lastName }}" onInput="{{ setLastName }}" size="{{ lastNameSize }}" autoComplete="family-name" placeholder="surname" aria-label="Your surname" aria-required="{{ true }}"></span>,
         <span data-inline data-select><span data-ghost aria-hidden="true">{{ userTypeLabel }}</span><select value="{{ userType }}" onChange="{{ setUserType }}" aria-label="Who this prospectus is for"><sc-for list="{{ audienceOptions }}" as="a" hint-placeholder-count="5"><option value="{{ a.value }}">{{ a.label }}</option></sc-for></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
-        from
-        <span data-inline data-select><span data-ghost aria-hidden="true">{{ countryLabel }}</span><select value="{{ country }}" onChange="{{ setCountry }}" aria-label="Where you are applying from"><optgroup label="UK and our key markets"><sc-for list="{{ coreMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup><optgroup label="Elsewhere"><sc-for list="{{ otherMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
+        <sc-if value="{{ needsCountry }}" hint-placeholder-val="{{ false }}">living in
+        <span data-inline data-select><span data-ghost aria-hidden="true">{{ countryLabel }}</span><select value="{{ country }}" onChange="{{ setCountry }}" aria-label="Where you live"><optgroup label="UK and our key markets"><sc-for list="{{ coreMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup><optgroup label="Elsewhere"><sc-for list="{{ otherMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
+        </sc-if>
         interested in
         <span data-inline data-select><span data-ghost aria-hidden="true">{{ levelLabel }}</span><select value="{{ level }}" onChange="{{ setLevel }}" aria-label="Study level"><sc-for list="{{ levelOptions }}" as="l" hint-placeholder-count="2"><option value="{{ l.value }}">{{ l.label }}</option></sc-for></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
         study, starting
         <span data-inline data-select><span data-ghost aria-hidden="true">{{ entryYearLabel }}</span><select value="{{ entryYear }}" onChange="{{ setEntryYear }}" aria-label="When you plan to start"><sc-for list="{{ entryYears }}" as="y" hint-placeholder-count="4"><option value="{{ y.value }}">{{ y.label }}</option></sc-for></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>.
         {{ sendLabel }}
-        <span data-inline><input type="email" value="{{ email }}" onInput="{{ setEmail }}" size="{{ emailSize }}" autoComplete="email" inputMode="email" placeholder="enter email" aria-label="Your email address"></span>.
+        <span data-inline><input type="email" value="{{ email }}" onInput="{{ setEmail }}" onBlur="{{ touchEmail }}" size="{{ emailSize }}" autoComplete="email" inputMode="email" placeholder="enter email" aria-label="Your email address" aria-required="{{ true }}" aria-invalid="{{ emailInvalid }}" style="border-bottom-color: {{ emailBorder }};"></span>.
         </p>
         </sc-if>
       </div>
@@ -503,10 +505,11 @@
           <span style="font-size: var(--font-size-s); color: var(--type-body); line-height: 1.4; text-wrap: pretty;">Email me about courses, open days and applying. <span style="color: var(--type-body); opacity: 0.75;">Optional.</span></span>
         </button>
         <p style="font-size: var(--font-size-xs); color: var(--type-body); line-height: 1.4; text-wrap: pretty;">We use your details to save your prospectus. You can unsubscribe at any time and we will never pass them on.</p>
+        <p role="status" style="font-size: var(--font-size-s); color: {{ statusColor }}; font-weight: {{ statusWeight }}; line-height: 1.4; text-wrap: pretty;">{{ statusText }}</p>
       </div>
 
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm);">
-        <button data-flair type="button" onClick="{{ submitDetails }}" style="flex: 0 1 auto; min-width: 220px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: var(--spacing-xs); padding: 0 var(--spacing-m); background: var(--btn-primary-bg); color: var(--btn-primary-text); border: var(--borders-border-line) solid var(--btn-primary-border); cursor: pointer; font-size: var(--font-size-s); font-weight: 500; transition: background 0.2s, color 0.2s;" data-btn="true" style-hover="background: var(--btn-hover-bg); color: var(--btn-hover-text); border-color: var(--btn-hover-border);"><span data-flair-shard aria-hidden="true"><span></span></span>Next<span data-arrow-slide aria-hidden="true"><i></i><i></i></span></button>
+        <button data-flair type="button" onClick="{{ submitDetails }}" disabled="{{ notReady }}" style="flex: 0 1 auto; min-width: 220px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: var(--spacing-xs); padding: 0 var(--spacing-m); background: var(--btn-primary-bg); color: var(--btn-primary-text); border: var(--borders-border-line) solid var(--btn-primary-border); cursor: pointer; font-size: var(--font-size-s); font-weight: 500; transition: background 0.2s, color 0.2s;" data-btn="true" style-hover="background: var(--btn-hover-bg); color: var(--btn-hover-text); border-color: var(--btn-hover-border);"><span data-flair-shard aria-hidden="true"><span></span></span>Next<span data-arrow-slide aria-hidden="true"><i></i><i></i></span></button>
       </div>
     </div>
     </sc-if>
@@ -1349,7 +1352,7 @@ class Component extends DCLogic {
     discoveryPick: null,
     scores: {},
     preview: null,
-    profile: { interest: null, interests: [], subject: null, subjects: [], level: 'ug', userType: 'uk', country: 'United Kingdom', entryYear: 'September 2027', firstName: '', email: '', consent: false },
+    profile: { interest: null, interests: [], subject: null, subjects: [], level: 'ug', userType: 'uk', country: 'United Kingdom', entryYear: 'September 2027', firstName: '', lastName: '', email: '', consent: false },
     ctaDismissed: false,
     activeSection: 'home',
     progress: 0,
@@ -2190,7 +2193,7 @@ class Component extends DCLogic {
     if (start === 'steps') {
       this.setState({ screen: 'steps', step: 1 });
     } else if (start === 'prospectus') {
-      this.setState((s) => ({ screen: 'prospectus', profile: Object.assign({}, s.profile, { interest: 'business-finance', interests: ['business-finance'], subject: 'accounting', subjects: ['accounting', 'economics', 'business'], firstName: s.profile.firstName || 'Priya', userType: 'intl', country: 'India' }) }));
+      this.setState((s) => ({ screen: 'prospectus', profile: Object.assign({}, s.profile, { interest: 'business-finance', interests: ['business-finance'], subject: 'accounting', subjects: ['accounting', 'economics', 'business'], firstName: s.profile.firstName || 'Priya', lastName: s.profile.lastName || 'Sharma', userType: 'intl', country: 'India' }) }));
     }
     this.observe();
     this.syncAmbientSrc();
@@ -2402,6 +2405,14 @@ class Component extends DCLogic {
     const ug = p.level === 'ug';
     const isStudent = p.userType === 'uk' || p.userType === 'intl';
     const name = (p.firstName || '').trim();
+    // Step 1 is complete only with both names and an address that parses.
+    const detailsEmailOk = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test((p.email || '').trim());
+    const detailsEmailInvalid = !!st.emailTouched && (p.email || '').trim() !== '' && !detailsEmailOk;
+    const detailsMissing = [];
+    if (!name) detailsMissing.push('first name');
+    if (!(p.lastName || '').trim()) detailsMissing.push('surname');
+    if (!(p.email || '').trim()) detailsMissing.push('email');
+    const detailsReady = detailsMissing.length === 0 && detailsEmailOk;
     const levelWord = ug ? 'undergraduate' : 'postgraduate taught';
     // Clearing only runs for the cycle about to start, so it is hidden for later intakes.
     const nearestCycle = (p.entryYear || this.ENTRY_YEARS[0]) === this.ENTRY_YEARS[0];
@@ -2646,7 +2657,7 @@ class Component extends DCLogic {
       beginLabel: (st.saved && st.saved.completed && st.saved.subject) ? 'Start again' : 'Get started',
       savedGreeting: st.saved && st.saved.firstName ? 'Welcome back, ' + st.saved.firstName + '. Your prospectus is where you left it.' : 'You have a saved prospectus on this device.',
       resume: () => this.setState({ profile: Object.assign({}, this.state.profile, st.saved), screen: 'prospectus' }),
-      clearSaved: () => { try { window.localStorage.removeItem(this.KEY); } catch (e) {} this.setState({ saved: null, screen: 'landing', step: 1, discoveryIdx: -1, scores: {}, preview: null, profile: { interest: null, subject: null, level: 'ug', userType: 'uk', country: 'United Kingdom', entryYear: 'September 2027', firstName: '', email: '', consent: false } }); },
+      clearSaved: () => { try { window.localStorage.removeItem(this.KEY); } catch (e) {} this.setState({ saved: null, screen: 'landing', step: 1, discoveryIdx: -1, scores: {}, preview: null, profile: { interest: null, subject: null, level: 'ug', userType: 'uk', country: 'United Kingdom', entryYear: 'September 2027', firstName: '', lastName: '', email: '', consent: false } }); },
 
       goHome: () => {
         if (this.io) { this.io.disconnect(); this.io = null; }
@@ -2777,14 +2788,24 @@ class Component extends DCLogic {
         pick: () => this.setProfile({ userType: a.id, country: (a.id === 'intl' || a.id === 'agent') ? (p.country === 'United Kingdom' ? 'India' : p.country) : p.country })
       })),
 
-      firstName: p.firstName, email: p.email, country: p.country,
+      firstName: p.firstName, lastName: p.lastName || '', email: p.email, country: p.country,
       entryYear: this.ENTRY_YEARS.indexOf(p.entryYear) > -1 ? p.entryYear : this.ENTRY_YEARS[0],
       consentOn: !!p.consent,
-      submitDetails: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ step: 2 }); },
+      touchEmail: () => this.setState({ emailTouched: true }),
+      emailInvalid: detailsEmailInvalid,
+      emailBorder: detailsEmailInvalid ? '#ffb020' : 'var(--btn-text-input-border)',
+      notReady: !detailsReady,
+      statusText: detailsEmailInvalid
+        ? 'That email address does not look right.'
+        : (detailsMissing.length ? 'Still needed: ' + detailsMissing.join(', ') + '.' : 'All set.'),
+      statusColor: detailsEmailInvalid ? '#ffb020' : 'var(--type-body)',
+      statusWeight: detailsEmailInvalid ? '600' : '400',
+      submitDetails: (e) => { if (e && e.preventDefault) e.preventDefault(); if (!detailsReady) return; this.setState({ step: 2 }); },
       entryYears: this.ENTRY_YEARS.map((y) => ({ value: y, label: y })),
       userType: p.userType || 'student',
       userTypeLabel: (() => { const a = this.AUDIENCES.find((x) => x.id === (p.userType || 'uk')); return a ? (a.sentence || a.name) : 'a UK student'; })(),
-      countryLabel: p.country || 'United Kingdom',
+      needsCountry: p.userType === 'intl' || p.userType === 'agent',
+      countryLabel: (p.country || 'United Kingdom') === 'United Kingdom' ? 'the United Kingdom' : p.country,
       entryYearLabel: p.entryYear || this.ENTRY_YEARS[0],
       levelLabel: (p.level || 'ug') === 'pgt' ? 'postgraduate' : 'undergraduate',
       audienceOptions: this.AUDIENCES.map((a) => ({ value: a.id, label: a.sentence || a.name })),
@@ -2794,10 +2815,12 @@ class Component extends DCLogic {
       setLevel: (e) => this.setProfile({ level: e.target.value }),
       coreMarkets: this.CORE_MARKETS.map((c) => ({ value: c, label: c })),
       otherMarkets: this.OTHER_MARKETS.map((c) => ({ value: c, label: c })),
-      firstNameSize: Math.max(12, (p.firstName || '').length + 1),
+      firstNameSize: Math.max(10, (p.firstName || '').length + 1),
+      lastNameSize: Math.max(8, (p.lastName || '').length + 1),
       emailSize: Math.max(13, (p.email || '').length + 1),
       sendLabel: isStudent ? 'Send my prospectus to' : 'Send the prospectus to',
       setFirstName: (e) => this.setProfile({ firstName: e.target.value }),
+      setLastName: (e) => this.setProfile({ lastName: e.target.value }),
       setEmail: (e) => this.setProfile({ email: e.target.value }),
       setEntryYear: (e) => this.setProfile({ entryYear: e.target.value }),
       setCountry: (e) => this.setProfile({ country: e.target.value }),
