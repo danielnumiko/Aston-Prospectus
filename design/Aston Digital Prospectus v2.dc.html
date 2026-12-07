@@ -824,6 +824,47 @@
         <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 260px; border: var(--borders-border-line) solid var(--primary-border); overflow: hidden; background: #000000;">
           <iframe src="{{ tourEmbedSrc }}" title="{{ tourAlt }}" loading="lazy" allowfullscreen allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking" style="position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: block;"></iframe>
         </div>
+        <p style="font-size: var(--font-size-s); color: var(--type-body); line-height: 1.4; text-wrap: pretty;">{{ tourNowPlaying }}</p>
+
+        <div style="display: flex; flex-direction: column; gap: var(--spacing-xs);">
+          <sc-if value="{{ showTourFilter }}" hint-placeholder-val="{{ false }}">
+          <div role="group" aria-label="Filter tour stops by department" style="display: flex; flex-wrap: wrap; gap: var(--spacing-xs); padding-bottom: var(--spacing-base);">
+            <sc-for list="{{ tourFilters }}" as="f" hint-placeholder-count="3">
+              <button type="button" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 0 var(--spacing-base); cursor: pointer; font-family: inherit; font-size: var(--font-size-s); font-weight: 500; white-space: nowrap; background: {{ f.bg }}; color: {{ f.fg }}; border: var(--borders-border-line) solid {{ f.border }}; transition: background 0.2s, color 0.2s, border-color 0.2s;">{{ f.label }}</button>
+            </sc-for>
+          </div>
+          </sc-if>
+          <ul ref="{{ railTourStopsRef }}" style="display: flex; gap: var(--spacing-base); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; list-style: none; margin: 0; padding: 0;">
+            <sc-for list="{{ tourStops }}" as="t" hint-placeholder-count="4">
+              <li data-teaser data-reveal="card" style="--stagger: calc({{ $index }} * 0.1s); flex: 0 0 {{ railCardW }}; min-width: 0; scroll-snap-align: start; display: flex;">
+                <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="width: 100%; display: flex; flex-direction: column; gap: var(--spacing-sm); padding: 0; background: none; border: none; border-bottom: var(--borders-marker) solid {{ t.marker }}; cursor: pointer; font-family: inherit; text-align: left;">
+                  <span style="position: relative; display: block; width: 100%; aspect-ratio: 400 / 225; overflow: hidden;">
+                    <span data-teaser-img role="img" aria-label="{{ t.alt }}" style="display: block; width: 100%; height: 100%; background-image: {{ t.imgCss }}; background-size: cover; background-position: center;"></span>
+                    <span data-teaser-flair aria-hidden="true"><span data-arrow-slide aria-hidden="true"><i></i><i></i></span></span>
+                  </span>
+                  <span style="display: flex; flex-direction: column; gap: var(--spacing-2xs); padding-bottom: var(--spacing-sm);">
+                    <span style="font-size: var(--font-size-2xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--teaser-meta); font-weight: 500;">{{ t.department }}</span>
+                    <span data-teaser-title style="font-size: var(--font-size-l); font-weight: 600; color: var(--type-teaser-headings); line-height: 1.25; text-wrap: balance;">{{ t.name }}</span>
+                    <span style="font-size: var(--font-size-s); color: var(--type-body); line-height: 1.4; text-wrap: pretty;">{{ t.detail }}</span>
+                  </span>
+                </button>
+              </li>
+            </sc-for>
+          </ul>
+          <sc-if value="{{ railTourStopsShow }}" hint-placeholder-val="{{ false }}">
+          <div style="border-top: var(--borders-border-line) solid var(--primary-border); margin-top: var(--spacing-m); padding-top: var(--spacing-m); display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-base);">
+            <div role="group" aria-label="Carousel position" style="display: flex; align-items: center; gap: var(--spacing-2xs);">
+              <sc-for list="{{ railTourStopsPips }}" as="p" hint-placeholder-count="3">
+                <button type="button" data-pip onClick="{{ p.go }}" aria-label="{{ p.label }}" style="width: {{ p.w }};"></button>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: var(--spacing-xs);">
+            <button type="button" disabled="{{ railTourStopsAtStart }}" data-rail-arrow data-flair onClick="{{ railTourStopsPrev }}" aria-label="Scroll tour stops left"><span data-flair-shard aria-hidden="true"><span></span></span><span data-chev="prev" aria-hidden="true"><i></i><i></i></span></button>
+            <button type="button" disabled="{{ railTourStopsAtEnd }}" data-rail-arrow data-flair onClick="{{ railTourStopsNext }}" aria-label="Scroll tour stops right"><span data-flair-shard aria-hidden="true"><span></span></span><span data-chev="next" aria-hidden="true"><i></i><i></i></span></button>
+            </div>
+          </div>
+          </sc-if>
+        </div>
         </div>
 
         <div data-reveal="up" style="display: flex; flex-direction: column; gap: var(--spacing-heading-gap);">
@@ -1358,6 +1399,8 @@ class Component extends DCLogic {
     activeSection: 'home',
     progress: 0,
     tourStop: 0,
+    tourStopKey: null,
+    tourFilter: null,
     lightbox: null,
     shareTab: 'me',
     shareRole: 'parent',
@@ -2477,6 +2520,26 @@ class Component extends DCLogic {
     const levelsUsed = chosenSubjObjs.map((sb) => storyLevels[sb.id]);
     const storiesLevel = levelsUsed.indexOf('subject') > -1 && levelsUsed.every((l) => l === 'subject')
       ? 'subject' : (levelsUsed.indexOf('wide') > -1 && levelsUsed.every((l) => l === 'wide') ? 'wide' : 'mixed');
+    // Tour stops come from every chosen subject's area, not just the first.
+    const tourAreas = [];
+    chosenSubjObjs.forEach((sb) => {
+      const a = this.INTERESTS.filter((x) => x.id === sb.interest)[0];
+      if (a && tourAreas.indexOf(a) < 0) tourAreas.push(a);
+    });
+    if (!tourAreas.length) tourAreas.push(inter);
+    const tourSeen = {};
+    const tourAll = [];
+    tourAreas.forEach((a) => {
+      (a.stops || []).forEach((stop, i) => {
+        // Shared spaces such as the Library sit in several areas; show them once.
+        if (tourSeen[stop.name]) return;
+        tourSeen[stop.name] = true;
+        tourAll.push({ key: a.id + ':' + i, name: stop.name, detail: stop.detail,
+          areaId: a.id, areaName: a.name, img: (a.stopImgs && a.stopImgs[i]) || a.hero });
+      });
+    });
+    const tourShown = st.tourFilter ? tourAll.filter((t) => t.areaId === st.tourFilter) : tourAll;
+    const tourActive = tourAll.filter((t) => t.key === st.tourStopKey)[0] || {};
     const accred = subj.accred || inter.accred;
 
     const events = [];
@@ -2946,7 +3009,29 @@ class Component extends DCLogic {
       tourBody: 'A 360° tour of the spaces you would use on ' + subj.short + ', plus the campus around them. Everything on one site, five minutes\u2019 walk from the city centre.',
       tourEmbedSrc: this.TOUR_EMBED,
       tourAlt: inter.tourName + ' at Aston University',
-      tourStops: inter.stops.map((s, i) => ({
+      tourStops: tourShown.map((t) => ({
+        name: t.name, detail: t.detail, department: t.areaName,
+        alt: t.name + ' at Aston University',
+        imgCss: (this.IMG[t.img] ? 'url("' + this.IMG[t.img] + '")' : 'none'),
+        on: t.key === tourActive.key,
+        marker: t.key === tourActive.key ? 'var(--interactive)' : 'transparent',
+        pick: () => this.setState({ tourStopKey: t.key })
+      })),
+      tourNowPlaying: tourActive.name
+        ? 'Showing ' + tourActive.name + ' \u2014 ' + tourActive.areaName + '. Choose another stop below.'
+        : 'A tour of the whole campus. Choose a department stop below.',
+      showTourFilter: tourAreas.length > 1,
+      tourFilters: [{ id: null, name: 'All departments' }].concat(tourAreas.map((a) => ({ id: a.id, name: a.name }))).map((f) => {
+        const on = (st.tourFilter || null) === f.id;
+        return {
+          label: f.name, on: on,
+          bg: on ? 'var(--btn-primary-bg)' : 'transparent',
+          fg: on ? 'var(--btn-primary-text)' : 'var(--type-body)',
+          border: on ? 'var(--btn-primary-border)' : 'var(--primary-border)',
+          pick: () => this.setState({ tourFilter: f.id })
+        };
+      }),
+      unusedTourStops: (inter.stops || []).map((s, i) => ({
         no: 'Stop ' + (i + 1), name: s.name, detail: s.detail,
         border: st.tourStop === i ? 'var(--interactive)' : 'var(--primary-border)',
         pick: () => this.setState({ tourStop: i })
@@ -3126,6 +3211,13 @@ class Component extends DCLogic {
       railCoursesNextOpacity: this.railUI('Courses').atEnd ? '0.35' : '1',
       railCoursesPrev: () => this.scrollRail('Courses', -1),
       railCoursesNext: () => this.scrollRail('Courses', 1),
+      railTourStopsRef: (el) => this.attachRail('TourStops', el),
+      railTourStopsPips: this.railPips('TourStops'),
+      railTourStopsShow: this.railUI('TourStops').overflow,
+      railTourStopsAtStart: this.railUI('TourStops').atStart,
+      railTourStopsAtEnd: this.railUI('TourStops').atEnd,
+      railTourStopsPrev: () => this.scrollRail('TourStops', -1),
+      railTourStopsNext: () => this.scrollRail('TourStops', 1),
       railStudyStoriesRef: (el) => this.attachRail('StudyStories', el),
       railStudyStoriesPips: this.railPips('StudyStories'),
       railStudyStoriesShow: this.railUI('StudyStories').overflow,
