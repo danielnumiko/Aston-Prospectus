@@ -80,7 +80,8 @@
   [data-inline][data-select] > select option { color: CanvasText; }
   [data-inline] > select, [data-inline] > input { vertical-align: baseline; }
   [data-inline] > input { field-sizing: content; box-sizing: border-box; min-width: 5ch; }
-  [data-inline] > input::placeholder { color: var(--interactive); opacity: 0.55; }
+  /* Pink means "your answer". An empty slot reads as prose, not as content. */
+  [data-inline] > input::placeholder { color: var(--type-body); opacity: 0.6; }
   [data-inline]:hover > input, [data-inline]:hover > select { border-bottom-color: var(--primary-accent); }
   [data-inline] > svg { position: absolute; right: 0.02em; bottom: 0.26em; width: 0.4em; height: 0.4em; pointer-events: none; color: var(--btn-text-input-icon); }
   [data-inline] { max-width: 100%; }
