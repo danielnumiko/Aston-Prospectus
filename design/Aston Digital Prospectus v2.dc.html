@@ -322,9 +322,8 @@
         <p data-reveal="head" style="font-size: var(--font-size-3xl); font-weight: 600; letter-spacing: -0.01em; color: var(--type-heading); line-height: 1.6; max-width: 26ch; margin-top: var(--spacing-xs); pointer-events: {{ detailsPointer }}; opacity: {{ detailsOpacity }}; text-wrap: pretty;">I am
         <span data-inline><input type="text" value="{{ firstName }}" onInput="{{ setFirstName }}" size="{{ firstNameSize }}" autoComplete="given-name" placeholder="first name" aria-label="Your first name" aria-required="{{ true }}"></span>
         <span data-inline><input type="text" value="{{ lastName }}" onInput="{{ setLastName }}" size="{{ lastNameSize }}" autoComplete="family-name" placeholder="surname" aria-label="Your surname" aria-required="{{ true }}"></span>,
-        <span data-inline data-select><span data-ghost aria-hidden="true">{{ userTypeLabel }}</span><select value="{{ userType }}" onChange="{{ setUserType }}" aria-label="Who this prospectus is for"><sc-for list="{{ audienceOptions }}" as="a" hint-placeholder-count="5"><option value="{{ a.value }}">{{ a.label }}</option></sc-for></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span><sc-if value="{{ needsCountry }}" hint-placeholder-val="{{ false }}">, nationality
+        <span data-inline data-select><span data-ghost aria-hidden="true">{{ userTypeLabel }}</span><select value="{{ userType }}" onChange="{{ setUserType }}" aria-label="Who this prospectus is for"><sc-for list="{{ audienceOptions }}" as="a" hint-placeholder-count="5"><option value="{{ a.value }}">{{ a.label }}</option></sc-for></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>, nationality
         <span data-inline data-select><span data-ghost aria-hidden="true">{{ countryLabel }}</span><select value="{{ country }}" onChange="{{ setCountry }}" aria-label="Your nationality"><optgroup label="UK and our key markets"><sc-for list="{{ coreMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup><optgroup label="Elsewhere"><sc-for list="{{ otherMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>,
-        </sc-if>
         interested in
         <span data-inline data-select><span data-ghost aria-hidden="true">{{ levelLabel }}</span><select value="{{ level }}" onChange="{{ setLevel }}" aria-label="Study level"><sc-for list="{{ levelOptions }}" as="l" hint-placeholder-count="2"><option value="{{ l.value }}">{{ l.label }}</option></sc-for></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
         study, starting
@@ -2889,7 +2888,6 @@ class Component extends DCLogic {
       entryYears: this.ENTRY_YEARS.map((y) => ({ value: y, label: y })),
       userType: p.userType || 'student',
       userTypeLabel: (() => { const a = this.AUDIENCES.find((x) => x.id === (p.userType || 'uk')); return a ? (a.sentence || a.name) : 'a UK student'; })(),
-      needsCountry: p.userType === 'intl' || p.userType === 'agent',
       countryLabel: p.country || 'United Kingdom',
       entryYearLabel: p.entryYear || this.ENTRY_YEARS[0],
       levelLabel: (p.level || 'ug') === 'pgt' ? 'postgraduate' : 'undergraduate',
@@ -2921,7 +2919,7 @@ class Component extends DCLogic {
         { label: 'Study level', value: ug ? 'Undergraduate' : 'Postgraduate taught' },
         { label: 'Reading as', value: (this.AUDIENCES.filter((a) => a.id === p.userType)[0] || this.AUDIENCES[0]).name },
         { label: 'Starting', value: p.entryYear }
-      ].concat((intl || p.userType === 'agent') ? [{ label: p.userType === 'agent' ? 'Market' : 'Nationality', value: p.country }] : []),
+      ].concat([{ label: p.userType === 'agent' ? 'Market' : 'Nationality', value: p.country }]),
       navRailRef: this.navRail,
       progressWidth: this.state.progress + '%',
       navSections: this.SECTIONS.map((s) => ({
