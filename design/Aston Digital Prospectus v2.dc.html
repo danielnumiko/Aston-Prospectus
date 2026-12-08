@@ -345,7 +345,7 @@
           </div>
           <div data-row>
             <label data-lead for="f-nat">My nationality is</label>
-            <span data-field><select id="f-nat" value="{{ country }}" onChange="{{ setCountry }}"><optgroup label="UK and our key markets"><sc-for list="{{ coreMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup><optgroup label="Elsewhere"><sc-for list="{{ otherMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
+            <span data-field><select id="f-nat" value="{{ country }}" onChange="{{ setCountry }}"><optgroup label="UK and our key markets"><sc-for list="{{ coreNationalities }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup><optgroup label="Elsewhere"><sc-for list="{{ otherNationalities }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
           </div>
           <div data-row>
             <label data-lead for="f-res">I live in</label>
@@ -2226,6 +2226,15 @@ class Component extends DCLogic {
 
   CORE_MARKETS = ['United Kingdom', 'India', 'Bangladesh', 'Pakistan', 'Nigeria'];
   OTHER_MARKETS = ['Kenya', 'Qatar', 'Kuwait', 'Vietnam', 'Somewhere else'];
+  // Nationality is a demonym, not a country: "British", not "United Kingdom".
+  // The stored value stays the country, so it still maps to an ISO code for
+  // Gecko and the student record; only the label changes.
+  NATIONALITIES = {
+    'United Kingdom': 'British', India: 'Indian', Bangladesh: 'Bangladeshi',
+    Pakistan: 'Pakistani', Nigeria: 'Nigerian', Kenya: 'Kenyan',
+    Qatar: 'Qatari', Kuwait: 'Kuwaiti', Vietnam: 'Vietnamese',
+    'Somewhere else': 'Another nationality'
+  };
   ENTRY_YEARS = ['September 2027', 'September 2028'];
 
   TOUR_EMBED = 'https://virtualtourcompany.co.uk/aston/';
@@ -2931,6 +2940,8 @@ class Component extends DCLogic {
       setLevel: (e) => this.setProfile({ level: e.target.value }),
       coreMarkets: this.CORE_MARKETS.map((c) => ({ value: c, label: c })),
       otherMarkets: this.OTHER_MARKETS.map((c) => ({ value: c, label: c })),
+      coreNationalities: this.CORE_MARKETS.map((c) => ({ value: c, label: this.NATIONALITIES[c] || c })),
+      otherNationalities: this.OTHER_MARKETS.map((c) => ({ value: c, label: this.NATIONALITIES[c] || c })),
       firstNameSize: Math.max(10, (p.firstName || '').length + 1),
       lastNameSize: Math.max(8, (p.lastName || '').length + 1),
       emailSize: Math.max(13, (p.email || '').length + 1),
@@ -2955,7 +2966,7 @@ class Component extends DCLogic {
         { label: 'Reading as', value: (this.AUDIENCES.filter((a) => a.id === p.userType)[0] || this.AUDIENCES[0]).name },
         { label: 'Starting', value: p.entryYear }
       ].concat([
-        { label: p.userType === 'agent' ? 'Market' : 'Nationality', value: p.country },
+        { label: p.userType === 'agent' ? 'Market' : 'Nationality', value: p.userType === 'agent' ? p.country : (this.NATIONALITIES[p.country] || p.country) },
         { label: 'Living in', value: p.residence || 'United Kingdom' }
       ]),
       navRailRef: this.navRail,
@@ -3052,7 +3063,7 @@ class Component extends DCLogic {
         alt: e.kind + ' \u2014 ' + e.date
       })),
       hasScholarships: scholarships.length > 0, scholarships: scholarships,
-      scholarshipNote: intl ? 'Awards you could be eligible for, shown for ' + p.country + ' nationality at ' + levelWord + ' level.' : 'Awards you could be eligible for, shown for UK students at ' + levelWord + ' level.',
+      scholarshipNote: intl ? 'Awards you could be eligible for, shown for ' + (this.NATIONALITIES[p.country] || p.country) + ' nationality at ' + levelWord + ' level.' : 'Awards you could be eligible for, shown for UK students at ' + levelWord + ' level.',
       applyAdvice: (() => { const ic = this.icoSet(applyAdvice, (a) => a.title + ' ' + a.detail); return applyAdvice.map((a, i) => ({ title: a.title, detail: a.detail, iconPaths: ic[i], href: a.href || 'https://www.aston.ac.uk/study/how-to-apply' })); })(),
       applyNote: !isStudent ? (p.userType === 'parent' ? 'The steps your son or daughter will go through, and where you can help.' : p.userType === 'agent' ? 'The process your applicants will follow, and what our team needs from you.' : 'The process your students will follow, and where your support matters most.') : (intl ? 'What the process looks like from outside the UK, step by step.' : 'What the process looks like from here, step by step.'),
       studyStories: stories.map((s) => ({ title: s.title, kind: s.kind, imgCss: (this.IMG[s.img] ? 'url("' + this.IMG[s.img] + '")' : 'none'), alt: s.kind })),
