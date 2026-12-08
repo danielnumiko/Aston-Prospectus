@@ -348,6 +348,10 @@
             <span data-field><select id="f-nat" value="{{ country }}" onChange="{{ setCountry }}"><optgroup label="UK and our key markets"><sc-for list="{{ coreMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup><optgroup label="Elsewhere"><sc-for list="{{ otherMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
           </div>
           <div data-row>
+            <label data-lead for="f-res">I live in</label>
+            <span data-field><select id="f-res" value="{{ residence }}" onChange="{{ setResidence }}"><optgroup label="UK and our key markets"><sc-for list="{{ coreMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup><optgroup label="Elsewhere"><sc-for list="{{ otherMarkets }}" as="c" hint-placeholder-count="5"><option value="{{ c.value }}">{{ c.label }}</option></sc-for></optgroup></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
+          </div>
+          <div data-row>
             <label data-lead for="f-level">I am interested in</label>
             <span data-field><select id="f-level" value="{{ level }}" onChange="{{ setLevel }}"><sc-for list="{{ levelOptions }}" as="l" hint-placeholder-count="2"><option value="{{ l.value }}">{{ l.label }}</option></sc-for></select><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="3" fill="none"></path></svg></span>
           </div>
@@ -1430,7 +1434,7 @@ class Component extends DCLogic {
     discoveryPick: null,
     scores: {},
     preview: null,
-    profile: { interest: null, interests: [], subject: null, subjects: [], level: 'ug', userType: 'uk', country: 'United Kingdom', entryYear: 'September 2027', firstName: '', lastName: '', email: '', consent: false },
+    profile: { interest: null, interests: [], subject: null, subjects: [], level: 'ug', userType: 'uk', country: 'United Kingdom', residence: 'United Kingdom', entryYear: 'September 2027', firstName: '', lastName: '', email: '', consent: false },
     ctaDismissed: false,
     activeSection: 'home',
     progress: 0,
@@ -2770,7 +2774,7 @@ class Component extends DCLogic {
       beginLabel: (st.saved && st.saved.completed && st.saved.subject) ? 'Start again' : 'Get started',
       savedGreeting: st.saved && st.saved.firstName ? 'Welcome back, ' + st.saved.firstName + '. Your prospectus is where you left it.' : 'You have a saved prospectus on this device.',
       resume: () => this.setState({ profile: Object.assign({}, this.state.profile, st.saved), screen: 'prospectus' }),
-      clearSaved: () => { try { window.localStorage.removeItem(this.KEY); } catch (e) {} this.setState({ saved: null, screen: 'landing', step: 1, discoveryIdx: -1, scores: {}, preview: null, profile: { interest: null, subject: null, level: 'ug', userType: 'uk', country: 'United Kingdom', entryYear: 'September 2027', firstName: '', lastName: '', email: '', consent: false } }); },
+      clearSaved: () => { try { window.localStorage.removeItem(this.KEY); } catch (e) {} this.setState({ saved: null, screen: 'landing', step: 1, discoveryIdx: -1, scores: {}, preview: null, profile: { interest: null, subject: null, level: 'ug', userType: 'uk', country: 'United Kingdom', residence: 'United Kingdom', entryYear: 'September 2027', firstName: '', lastName: '', email: '', consent: false } }); },
 
       goHome: () => {
         if (this.io) { this.io.disconnect(); this.io = null; }
@@ -2936,6 +2940,8 @@ class Component extends DCLogic {
       setEmail: (e) => this.setProfile({ email: e.target.value }),
       setEntryYear: (e) => this.setProfile({ entryYear: e.target.value }),
       setCountry: (e) => this.setProfile({ country: e.target.value }),
+      residence: p.residence || 'United Kingdom',
+      setResidence: (e) => this.setProfile({ residence: e.target.value }),
       toggleConsent: () => this.setProfile({ consent: !p.consent }),
       consentMark: p.consent ? '✓' : '',
       finish: () => this.setState({ screen: 'prospectus' }, () => this.save()),
@@ -2948,7 +2954,10 @@ class Component extends DCLogic {
         { label: 'Study level', value: ug ? 'Undergraduate' : 'Postgraduate taught' },
         { label: 'Reading as', value: (this.AUDIENCES.filter((a) => a.id === p.userType)[0] || this.AUDIENCES[0]).name },
         { label: 'Starting', value: p.entryYear }
-      ].concat([{ label: p.userType === 'agent' ? 'Market' : 'Nationality', value: p.country }]),
+      ].concat([
+        { label: p.userType === 'agent' ? 'Market' : 'Nationality', value: p.country },
+        { label: 'Living in', value: p.residence || 'United Kingdom' }
+      ]),
       navRailRef: this.navRail,
       progressWidth: this.state.progress + '%',
       navSections: this.SECTIONS.map((s) => ({
